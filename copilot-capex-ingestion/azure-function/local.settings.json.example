@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "DOCUMENT_INTELLIGENCE_ENDPOINT": "",
+    "DOCUMENT_INTELLIGENCE_KEY": "",
+    "CASEFACTS_MAX_WORD_CHARS": "120000",
+    "CASEFACTS_MAX_LINE_ITEMS": "500"
+  }
+}

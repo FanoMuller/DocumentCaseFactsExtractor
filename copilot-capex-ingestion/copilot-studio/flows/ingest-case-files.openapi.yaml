@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: IngestCaseFiles Agent Flow contract
+  description: Copilot Studio Agent Flow calls Azure Function POST /api/ingest
+  version: 1.0.0
+paths:
+  /api/ingest:
+    post:
+      summary: Ingest user-uploaded Word and Excel files into CaseFacts JSON
+      operationId: ingestCaseFiles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '200':
+          description: All files ingested
+        '207':
+          description: Partial success — check errors array
+components:
+  schemas:
+    IngestRequest:
+      type: object
+      required:
+        - conversationId
+        - files
+      properties:
+        conversationId:
+          type: string
+        userId:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadFile'
+    UploadFile:
+      type: object
+      required:
+        - fileName
+        - contentBase64
+      properties:
+        fileId:
+          type: string
+        fileName:
+          type: string
+        contentBase64:
+          type: string
+          description: Base64 file bytes from First(System.Activity.Attachments).Content

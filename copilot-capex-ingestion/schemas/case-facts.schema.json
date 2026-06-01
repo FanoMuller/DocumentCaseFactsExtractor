@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/case-facts.schema.json",
+  "title": "CaseFacts",
+  "description": "Session-scoped facts extracted from user-uploaded Word and Excel business case documents for CapEx/OpEx classification.",
+  "type": "object",
+  "required": ["conversationId", "ingestedAt", "files"],
+  "properties": {
+    "conversationId": {
+      "type": "string",
+      "description": "Copilot Studio conversation identifier for session isolation."
+    },
+    "userId": {
+      "type": "string",
+      "description": "Authenticated user identifier (Entra ID oid or equivalent)."
+    },
+    "ingestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "extractionConfidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "Overall confidence in extracted facts."
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "project": {
+      "$ref": "#/$defs/ProjectMetadata"
+    },
+    "files": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/IngestedFile" },
+      "minItems": 1
+    },
+    "excel": {
+      "$ref": "#/$defs/ExcelFacts"
+    },
+    "word_evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/WordEvidence" }
+    },
+    "word_full_text": {
+      "type": "string",
+      "description": "Optional fallback: full extracted Word text (truncated server-side if needed)."
+    },
+    "classifications": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ClassificationResult" }
+    }
+  },
+  "$defs": {
+    "ProjectMetadata": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ari_project_number": { "type": "string" },
+        "capex_wbse": { "type": "string" },
+        "opex_wbse": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Provenance, e.g. Excel:Capex!B2, Word:section Financial treatment"
+        }
+      }
+    },
+    "IngestedFile": {
+      "type": "object",
+      "required": ["fileId", "fileName", "extension", "role"],
+      "properties": {
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "extension": {
+          "type": "string",
+          "enum": ["doc", "docx", "xls", "xlsx", "xlsm", "xlsb"]
+        },
+        "contentType": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["word_business_case", "excel_financial_model", "other"]
+        },
+        "formatPath": {
+          "type": "string",
+          "enum": [
+            "docx_native",
+            "doc_legacy_di",
+            "xlsx_ooxml",
+            "xlsm_ooxml",
+            "xls_converted",
+            "xlsb_converted"
+          ]
+        },
+        "ingestStatus": {
+          "type": "string",
+          "enum": ["ready", "partial", "failed"]
+        },
+        "ingestError": { "type": "string" }
+      }
+    },
+    "SheetSignal": {
+      "type": "object",
+      "required": ["sheet_name"],
+      "properties": {
+        "sheet_name": { "type": "string" },
+        "tab_color": { "type": "string" },
+        "used_rows": { "type": "integer", "minimum": 0 },
+        "used_cols": { "type": "integer", "minimum": 0 },
+        "classification_hint": {
+          "type": "string",
+          "enum": ["capex", "opex", "summary", "reference", "unknown"]
+        }
+      }
+    },
+    "LineItem": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string" },
+        "row_index": { "type": "integer", "minimum": 1 },
+        "category": { "type": "string" },
+        "name": { "type": "string" },
+        "role_notes": { "type": "string" },
+        "total_cost": { "type": "number" },
+        "fy_total_days": { "type": "number" },
+        "capex_monthly": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sheet_name_capex",
+              "sheet_name_opex",
+              "capex_column_spend",
+              "total_cost_present",
+              "sow_reference"
+            ]
+          }
+        },
+        "citation": {
+          "type": "string",
+          "description": "Human-readable citation, e.g. Excel:Capex!row 12"
+        }
+      }
+    },
+    "FinancialTotals": {
+      "type": "object",
+      "properties": {
+        "budget": { "type": "number" },
+        "actual": { "type": "number" },
+        "forecast": { "type": "number" },
+        "variance": { "type": "number" },
+        "source_sheet": { "type": "string" },
+        "citation": { "type": "string" }
+      }
+    },
+    "ExcelFacts": {
+      "type": "object",
+      "properties": {
+        "sheets_analyzed": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "sheet_signals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SheetSignal" }
+        },
+        "line_items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LineItem" }
+        },
+        "totals": { "$ref": "#/$defs/FinancialTotals" },
+        "extraction_confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        }
+      }
+    },
+    "WordEvidence": {
+      "type": "object",
+      "required": ["field", "quote"],
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Semantic field name, e.g. capitalization_criteria, opex_language, sow_reference"
+        },
+        "quote": {
+          "type": "string",
+          "description": "Verbatim text from the document; must not be paraphrased."
+        },
+        "section": { "type": "string" },
+        "source_file": { "type": "string" }
+      }
+    },
+    "ClassificationResult": {
+      "type": "object",
+      "required": ["subject", "recommendation", "rationale"],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "description": "System, expense line, or project element being classified."
+        },
+        "recommendation": {
+          "type": "string",
+          "enum": ["CapEx", "OpEx", "NeedsReview"]
+        },
+        "rationale": { "type": "string" },
+        "citations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

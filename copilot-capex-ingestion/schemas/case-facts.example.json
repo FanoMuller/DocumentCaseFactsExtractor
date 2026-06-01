@@ -1,0 +1,81 @@
+{
+  "conversationId": "conv-abc-123",
+  "userId": "user-oid-456",
+  "ingestedAt": "2026-05-28T10:00:00Z",
+  "extractionConfidence": "high",
+  "warnings": [],
+  "project": {
+    "name": "AI - Generative AI over Data Products - FY26",
+    "ari_project_number": "1022899",
+    "capex_wbse": "052648",
+    "sources": ["Excel:Capex!Project Name", "Excel:Capex!Capex WBSE"]
+  },
+  "files": [
+    {
+      "fileId": "f1",
+      "fileName": "business_case.docx",
+      "extension": "docx",
+      "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "role": "word_business_case",
+      "formatPath": "docx_native",
+      "ingestStatus": "ready"
+    },
+    {
+      "fileId": "f2",
+      "fileName": "financial_tracker.xlsm",
+      "extension": "xlsm",
+      "contentType": "application/vnd.ms-excel.sheet.macroEnabled.12",
+      "role": "excel_financial_model",
+      "formatPath": "xlsm_ooxml",
+      "ingestStatus": "ready"
+    }
+  ],
+  "excel": {
+    "sheets_analyzed": ["Capex", "Opex", "Summary"],
+    "sheet_signals": [
+      {
+        "sheet_name": "Capex",
+        "classification_hint": "capex",
+        "used_rows": 120,
+        "used_cols": 80
+      },
+      {
+        "sheet_name": "Opex",
+        "classification_hint": "opex",
+        "used_rows": 45,
+        "used_cols": 30
+      }
+    ],
+    "line_items": [
+      {
+        "sheet": "Capex",
+        "row_index": 12,
+        "category": "Partner",
+        "name": "Shubha Raniga",
+        "role_notes": "AI enablement work foundation",
+        "total_cost": 69437,
+        "capex_monthly": { "Aug": 78409 },
+        "signals": ["sheet_name_capex", "capex_column_spend", "total_cost_present"],
+        "citation": "Excel:Capex!row 12"
+      }
+    ],
+    "totals": {
+      "budget": 1315131,
+      "actual": 489424,
+      "forecast": 179264,
+      "variance": 646443,
+      "source_sheet": "Capex",
+      "citation": "Excel:Capex!footer totals"
+    },
+    "extraction_confidence": "high"
+  },
+  "word_evidence": [
+    {
+      "field": "capitalization_criteria",
+      "quote": "Development costs for the platform build phase are capitalizable under internal use software guidance.",
+      "section": "Financial treatment",
+      "source_file": "business_case.docx"
+    }
+  ],
+  "classifications": []
+}
