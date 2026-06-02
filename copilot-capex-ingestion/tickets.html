@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CapEx/OpEx Ingestion — Implementation Tickets</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface-2: #243044;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #4f8cff;
+      --accent-dim: #3a6fd4;
+      --done: #3dd68c;
+      --warn: #f5a623;
+      --workflow-1: #6366f1;
+      --workflow-2: #8b5cf6;
+      --workflow-3: #ec4899;
+      --workflow-4: #14b8a6;
+      --workflow-5: #f59e0b;
+      --workflow-6: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1.5rem 4rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 60ch;
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .meta-bar span {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    .meta-bar strong { color: var(--text); }
+
+    .progress-wrap {
+      margin: 1.25rem 0 0;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--done));
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+
+    .workflow {
+      margin-bottom: 2.5rem;
+    }
+
+    .workflow-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .workflow-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .wf-1 .workflow-badge { background: var(--workflow-1); }
+    .wf-2 .workflow-badge { background: var(--workflow-2); }
+    .wf-3 .workflow-badge { background: var(--workflow-3); }
+    .wf-4 .workflow-badge { background: var(--workflow-4); }
+    .wf-5 .workflow-badge { background: var(--workflow-5); }
+    .wf-6 .workflow-badge { background: var(--workflow-6); }
+
+    .workflow-header h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .ticket {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 0.85rem;
+      transition: border-color 0.2s;
+    }
+
+    .ticket:hover { border-color: var(--accent-dim); }
+    .ticket.done { opacity: 0.72; border-color: var(--done); }
+    .ticket.done .ticket-title { text-decoration: line-through; color: var(--muted); }
+
+    .ticket-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .ticket input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--done);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ticket-id {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+      margin-bottom: 0.15rem;
+    }
+
+    .ticket-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .ticket-goal {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      padding-left: 2.05rem;
+    }
+
+    .checklist {
+      list-style: none;
+      padding-left: 2.05rem;
+    }
+
+    .checklist li {
+      position: relative;
+      padding-left: 1.25rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.9rem;
+      color: #c5d0de;
+    }
+
+    .checklist li::before {
+      content: "○";
+      position: absolute;
+      left: 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .done-criteria {
+      margin-top: 0.85rem;
+      padding: 0.6rem 0.85rem;
+      background: var(--surface-2);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      margin-left: 2.05rem;
+      border-left: 3px solid var(--accent);
+    }
+
+    .done-criteria strong {
+      color: var(--done);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    section.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.5rem;
+    }
+
+    section.panel h3 {
+      font-size: 0.95rem;
+      margin-bottom: 0.85rem;
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 5rem 1fr;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      align-items: start;
+    }
+
+    .timeline-row .week {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.8rem;
+    }
+
+    .dod ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .dod li {
+      padding: 0.4rem 0;
+      padding-left: 1.5rem;
+      position: relative;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dod li:last-child { border-bottom: none; }
+
+    .dod li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--done);
+      font-weight: bold;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #fff; color: #111; padding: 1rem; }
+      .ticket, section.panel { break-inside: avoid; border-color: #ccc; background: #f9f9f9; }
+      .progress-wrap { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>CapEx/OpEx Case Ingestion — Implementation Tickets</h1>
+    <p>Step-by-step backlog for wiring Copilot Studio user uploads (Word + Excel) to the Azure Function ingest pipeline and classification flow.</p>
+    <div class="meta-bar">
+      <span><strong>Repo:</strong> copilot-capex-ingestion/</span>
+      <span><strong>Tickets:</strong> 17</span>
+      <span><strong>Workflows:</strong> 6</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Overall progress</span>
+        <span id="progress-text">0 / 17 complete</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </header>
+
+  <!-- WORKFLOW 1 -->
+  <div class="workflow wf-1">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 1</span>
+      <h2>Azure backend</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-01 complete" />
+        <div>
+          <div class="ticket-id">TICKET-01</div>
+          <div class="ticket-title">Deploy the ingest Azure Function</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Host the format router so Copilot Studio can call it.</p>
+      <ul class="checklist">
+        <li>Create an Azure Function App (Python 3.10+, Linux)</li>
+        <li>Deploy <code>copilot-capex-ingestion/azure-function/</code></li>
+        <li>Set app settings: CASEFACTS_MAX_WORD_CHARS=120000, CASEFACTS_MAX_LINE_ITEMS=500</li>
+        <li>Copy function URL + key for /api/ingest and /api/health</li>
+        <li>Hit /api/health and confirm { "status": "ok" }</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Function is live and health check returns OK.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-02 complete" />
+        <div>
+          <div class="ticket-id">TICKET-02</div>
+          <div class="ticket-title">Enable legacy .doc support (optional)</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Support older Word files if users upload .doc.</p>
+      <ul class="checklist">
+        <li>Create an Azure Document Intelligence resource</li>
+        <li>Set DOCUMENT_INTELLIGENCE_ENDPOINT and DOCUMENT_INTELLIGENCE_KEY on Function App</li>
+        <li>Test ingest with a sample .doc via Postman/curl</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> .doc returns word_full_text and word_evidence, or you require .docx only and document that for users.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-03 complete" />
+        <div>
+          <div class="ticket-id">TICKET-03</div>
+          <div class="ticket-title">Smoke-test ingest API with real files</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Validate extraction before wiring Copilot Studio.</p>
+      <ul class="checklist">
+        <li>POST /api/ingest with real xlsx/xlsm workbook (Capex tracker style)</li>
+        <li>POST with real docx business case</li>
+        <li>POST with both in one batch (Excel processes first)</li>
+        <li>Confirm: project, excel.line_items, excel.totals, word_evidence</li>
+        <li>Note extraction_confidence: low or missing anchors for tuning</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> CaseFacts JSON looks reasonable for 2–3 real business cases.</div>
+    </article>
+  </div>
+
+  <!-- WORKFLOW 2 -->
+  <div class="workflow wf-2">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 2</span>
+      <h2>Copilot Studio agent foundation</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-04 complete" />
+        <div>
+          <div class="ticket-id">TICKET-04</div>
+          <div class="ticket-title">Configure agent settings</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Enable uploads without token blow-ups from extra retrieval.</p>
+      <ul class="checklist">
+        <li>Settings → Generative AI → turn on File uploads</li>
+        <li>Turn off or narrow Work IQ / broad knowledge on upload turns</li>
+        <li>Enable user authentication (Entra ID)</li>
+        <li>Turn off Code Interpreter for main upload path</li>
+        <li>Publish after changes</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Test pane accepts file upload (paperclip) on web channel.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-05 complete" />
+        <div>
+          <div class="ticket-id">TICKET-05</div>
+          <div class="ticket-title">Add CapEx/OpEx policy as knowledge</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Give the classification prompt something to cite.</p>
+      <ul class="checklist">
+        <li>Add org CapEx/OpEx policy as Knowledge source</li>
+        <li>Write clear knowledge description for orchestration routing</li>
+        <li>Decide static policy text vs knowledge retrieval for PolicyContext</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Agent answers “what is our CapEx policy?” with grounded citations.</div>
+    </article>
+  </div>
+
+  <!-- WORKFLOW 3 -->
+  <div class="workflow wf-3">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 3</span>
+      <h2>Agent Flows (Power Automate)</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-06 complete" />
+        <div>
+          <div class="ticket-id">TICKET-06</div>
+          <div class="ticket-title">Build IngestCaseFiles flow</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Send attachments from Copilot Studio to Azure.</p>
+      <ul class="checklist">
+        <li>Create Agent Flow triggered from Copilot Studio</li>
+        <li>Inputs: conversationId, userId, files[] (see flows/ingest-case-files.md)</li>
+        <li>HTTP POST → {FUNCTION_URL}/api/ingest?code={KEY}</li>
+        <li>Parse response → return caseFacts, ingestStatus, errors</li>
+        <li>Test flow manually with sample base64 payload</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Flow returns CaseFacts JSON for a test file.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-07 complete" />
+        <div>
+          <div class="ticket-id">TICKET-07</div>
+          <div class="ticket-title">Build ResolveTeamsAttachment flow</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Fix empty attachment content on Teams channel.</p>
+      <ul class="checklist">
+        <li>Follow flows/resolve-teams-attachment.md</li>
+        <li>Input: channelDataJson, attachmentName</li>
+        <li>Output: contentBase64, fileName</li>
+        <li>Test from Teams where .Content is blank</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Teams uploads produce base64 content before ingest.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-08 complete" />
+        <div>
+          <div class="ticket-id">TICKET-08</div>
+          <div class="ticket-title">Build TrimCaseFactsForPrompt flow (recommended)</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Avoid OpenAIModelTokenLimit on classification.</p>
+      <ul class="checklist">
+        <li>HTTP POST → /api/trim with caseFacts JSON</li>
+        <li>Return trimmed JSON to topic variable</li>
+        <li>Wire before ClassifyCase when CaseFacts is large</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Large workbook + long Word doc classifies without token errors.</div>
+    </article>
+  </div>
+
+  <!-- WORKFLOW 4 -->
+  <div class="workflow wf-4">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 4</span>
+      <h2>Topics &amp; prompt tools</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-09 complete" />
+        <div>
+          <div class="ticket-id">TICKET-09</div>
+          <div class="ticket-title">Create Custom Prompt tools</div>
+        </div>
+      </div>
+      <p class="ticket-goal">LLM steps: extract + classify, not blind summarization.</p>
+      <ul class="checklist">
+        <li>WordExtractiveExtract — prompts/word-extractive-extract.txt</li>
+        <li>ClassificationRationale — prompts/classification-rationale.txt</li>
+        <li>Map inputs: CaseFacts, PolicyContext</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Both prompts run in test pane with sample JSON inputs.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-10 complete" />
+        <div>
+          <div class="ticket-id">TICKET-10</div>
+          <div class="ticket-title">Build ProcessCase topic</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Single entry point when user uploads files.</p>
+      <ul class="checklist">
+        <li>Follow topics/process-case.md</li>
+        <li>Capture System.Activity.Attachments immediately on upload turn</li>
+        <li>Split by extension: Word vs Excel</li>
+        <li>Call IngestCaseFiles for Excel first, then Word</li>
+        <li>Store Topic.CaseFacts and Topic.IngestStatus</li>
+        <li>Add generative instruction to call ProcessCase on upload</li>
+        <li>Never pass Word + Excel to Code Interpreter together</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Upload docx + xlsm → “files processed” and Topic.CaseFacts populated.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-11 complete" />
+        <div>
+          <div class="ticket-id">TICKET-11</div>
+          <div class="ticket-title">Build ClassifyCase topic</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Answer CapEx/OpEx questions from CaseFacts only.</p>
+      <ul class="checklist">
+        <li>Follow topics/classify-case.md</li>
+        <li>If Topic.CaseFacts blank → redirect to ProcessCase</li>
+        <li>Optionally call TrimCaseFactsForPrompt first</li>
+        <li>Invoke ClassificationRationale prompt</li>
+        <li>Render classifications with citations</li>
+        <li>Do not re-attach original files on follow-up turns</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> “Classify this SoW line” returns rationale with Excel + Word + policy citations.</div>
+    </article>
+  </div>
+
+  <!-- WORKFLOW 5 -->
+  <div class="workflow wf-5">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 5</span>
+      <h2>End-to-end testing</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-12 complete" />
+        <div>
+          <div class="ticket-id">TICKET-12</div>
+          <div class="ticket-title">Web channel test matrix</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Prove the happy path on Copilot Studio test pane.</p>
+      <section class="panel" style="margin-left: 2.05rem; margin-top: 0.5rem;">
+        <table>
+          <thead><tr><th>#</th><th>Upload</th><th>Ask</th><th>Expect</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>docx only</td><td>Summarize capitalization language</td><td>Quotes from word_evidence</td></tr>
+            <tr><td>2</td><td>xlsm only</td><td>What is total budget?</td><td>From excel.totals</td></tr>
+            <tr><td>3</td><td>docx + xlsm</td><td>Classify partner line CapEx/OpEx</td><td>Rationale + citations</td></tr>
+            <tr><td>4</td><td>Follow-up (no re-upload)</td><td>What about the EY SoW row?</td><td>Uses stored CaseFacts</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <div class="done-criteria"><strong>Done when</strong> All four pass without token limit errors.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-13 complete" />
+        <div>
+          <div class="ticket-id">TICKET-13</div>
+          <div class="ticket-title">Teams channel test matrix</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Same as TICKET-12 on Microsoft Teams.</p>
+      <ul class="checklist">
+        <li>Repeat test matrix on Teams</li>
+        <li>Confirm ResolveTeamsAttachment runs when needed</li>
+        <li>Confirm long threads don’t break (or document “start new chat”)</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Teams behaves like web for primary upload scenario.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-14 complete" />
+        <div>
+          <div class="ticket-id">TICKET-14</div>
+          <div class="ticket-title">Format compatibility spot-check</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Confirm format router matches your user population.</p>
+      <ul class="checklist">
+        <li>.docx + .xlsx (primary)</li>
+        <li>.xlsm — verify totals match Excel after save</li>
+        <li>.doc (if Document Intelligence configured)</li>
+        <li>.xls (legacy)</li>
+        <li>Document .xlsb → ask user to save as xlsx</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Supported-formats list ready for user-facing help text.</div>
+    </article>
+  </div>
+
+  <!-- WORKFLOW 6 -->
+  <div class="workflow wf-6">
+    <div class="workflow-header">
+      <span class="workflow-badge">Workflow 6</span>
+      <h2>Go-live &amp; operations</h2>
+    </div>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-15 complete" />
+        <div>
+          <div class="ticket-id">TICKET-15</div>
+          <div class="ticket-title">User guidance &amp; agent instructions</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Reduce bad uploads and stale xlsm values.</p>
+      <ul class="checklist">
+        <li>Agent help: preferred formats (docx, xlsx), save xlsm after macro recalc</li>
+        <li>One business case = Word + Excel; upload both before classification questions</li>
+        <li>Message when extraction_confidence: low — ask which sheet is source of truth</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Pilot users can self-serve without manual pipeline explanation.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-16 complete" />
+        <div>
+          <div class="ticket-id">TICKET-16</div>
+          <div class="ticket-title">Security &amp; governance review</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Safe production use of user uploads.</p>
+      <ul class="checklist">
+        <li>Function auth: function key or Entra-protected API</li>
+        <li>No PII in Function logs (filenames OK, not full document content)</li>
+        <li>Session isolation: conversationId + userId on every ingest call</li>
+        <li>Decide retention: topic variable only vs short-lived storage</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Security checklist signed off.</div>
+    </article>
+
+    <article class="ticket" data-ticket>
+      <div class="ticket-top">
+        <input type="checkbox" aria-label="Mark TICKET-17 complete" />
+        <div>
+          <div class="ticket-id">TICKET-17</div>
+          <div class="ticket-title">Pilot → production</div>
+        </div>
+      </div>
+      <p class="ticket-goal">Controlled rollout.</p>
+      <ul class="checklist">
+        <li>Pilot with 3–5 real business cases; capture misses</li>
+        <li>Tune anchor labels if workbooks use different header text</li>
+        <li>Publish agent to target channel (Teams / M365 Copilot)</li>
+        <li>Monitor OpenAIModelTokenLimit and ingest failures first week</li>
+      </ul>
+      <div class="done-criteria"><strong>Done when</strong> Pilot users classify cases without manual upload fixes.</div>
+    </article>
+  </div>
+
+  <!-- Suggested order -->
+  <section class="panel">
+    <h3>Suggested order</h3>
+    <div class="timeline">
+      <div class="timeline-row"><span class="week">Week 1</span><span>TICKET-01 → 03 → 06 (Azure + API proof)</span></div>
+      <div class="timeline-row"><span class="week">Week 2</span><span>TICKET-04 → 05 → 09 → 10 (Agent + ProcessCase)</span></div>
+      <div class="timeline-row"><span class="week">Week 3</span><span>TICKET-07 → 08 → 11 (Teams + ClassifyCase)</span></div>
+      <div class="timeline-row"><span class="week">Week 4</span><span>TICKET-12 → 14 → 15 → 17 (Test, docs, pilot)</span></div>
+      <div class="timeline-row"><span class="week">As needed</span><span>TICKET-02 + 16 (legacy .doc + security)</span></div>
+    </div>
+  </section>
+
+  <!-- Definition of done -->
+  <section class="panel dod">
+    <h3>Definition of done (whole initiative)</h3>
+    <ul>
+      <li>User uploads Word + Excel in chat (Teams or web)</li>
+      <li>Agent processes once into CaseFacts (no Code Interpreter on raw workbook)</li>
+      <li>CapEx/OpEx questions return rationale with citations (Excel row, Word quote, policy)</li>
+      <li>Follow-ups work without re-uploading files</li>
+      <li>Token limit errors are rare (trim + no Work IQ noise + no re-attach)</li>
+    </ul>
+  </section>
+
+  <footer>
+    CapEx/OpEx Case Ingestion · copilot-capex-ingestion/tickets.html · Progress saved in browser localStorage
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "capex-ingestion-tickets-v1";
+    const tickets = document.querySelectorAll("[data-ticket]");
+    const checkboxes = document.querySelectorAll("[data-ticket] input[type=checkbox]");
+    const progressFill = document.getElementById("progress-fill");
+    const progressText = document.getElementById("progress-text");
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateProgress() {
+      const total = checkboxes.length;
+      const done = [...checkboxes].filter(cb => cb.checked).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      progressFill.style.width = pct + "%";
+      progressText.textContent = done + " / " + total + " complete";
+    }
+
+    const saved = loadState();
+    checkboxes.forEach((cb, i) => {
+      cb.checked = !!saved[i];
+      if (cb.checked) cb.closest("[data-ticket]").classList.add("done");
+      cb.addEventListener("change", () => {
+        const state = [...checkboxes].map(c => c.checked);
+        saveState(state);
+        cb.closest("[data-ticket]").classList.toggle("done", cb.checked);
+        updateProgress();
+      });
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>
