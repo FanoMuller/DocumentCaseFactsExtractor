@@ -1,0 +1,79 @@
+{
+  "workbookId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "conversationId": "conv-abc",
+  "fileName": "FinPack.xlsx",
+  "profile": "classification",
+  "extractedAt": "2026-06-03T12:00:00Z",
+  "confidence": "high",
+  "status": "ready",
+  "warnings": [],
+  "facts": {
+    "key_values": [
+      {
+        "label": "ari project #",
+        "value": "1022899",
+        "citation": "Excel:Opex !C3"
+      },
+      {
+        "label": "capex wbse",
+        "value": "052648",
+        "citation": "Excel:Capex!C4"
+      }
+    ],
+    "tables": [
+      {
+        "sheet": "Capex",
+        "table_id": "Capex_line_items",
+        "columns": ["category", "name", "role_notes", "stated_split", "total_cost"],
+        "rows": [
+          {
+            "row_index": 24,
+            "cells": {
+              "category": "Programme",
+              "name": "Cushla Brown",
+              "role_notes": "Programme Manager",
+              "stated_split": "30/70",
+              "comments_assumptions": "Capex to extent that work essential to Build and enhancements"
+            },
+            "citation": "Excel:Capex!row 24"
+          }
+        ]
+      }
+    ],
+    "policy_matrices": [
+      {
+        "sheet": "Tech Accounting",
+        "title": "Calcuations of Capex / Opex split as at July 2025",
+        "rows": [
+          {
+            "element": "Design (end state)",
+            "treatments": [{ "text": "50 Opex 50 Capex" }],
+            "citation": "Excel:Tech Accounting!row 8"
+          }
+        ]
+      }
+    ],
+    "aggregates": {
+      "budget_capex": 1315131,
+      "budget_opex": 684869,
+      "actual_capex": 307959.37,
+      "actual_opex": 288142.01
+    }
+  },
+  "sheets": [
+    {
+      "sheet_name": "Capex",
+      "classification_hint": "capex",
+      "used_rows": 78,
+      "used_cols": 104
+    }
+  ],
+  "extraction_report": {
+    "profile": "classification",
+    "engine": "excel_extractor_classification",
+    "sheets_analyzed": ["Capex", "Opex ", "Summary", "Tech Accounting"],
+    "table_row_count": 59,
+    "key_value_count": 3,
+    "rationale_row_count": 45
+  }
+}

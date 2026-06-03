@@ -1,0 +1,5 @@
+.DS_Store
+
+# Local Excel samples and generated extractor runs (not part of copilot-capex-ingestion deploy)
+ExcelParsing/
+**/*_extractor_output.json

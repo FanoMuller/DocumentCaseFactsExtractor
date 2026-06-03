@@ -45,10 +45,50 @@ def ingest(req: func.HttpRequest) -> func.HttpResponse:
     )
 
 
+@app.route(route="workbooks/read", methods=["POST"])
+def workbooks_read(req: func.HttpRequest) -> func.HttpResponse:
+    """Agent-neutral Excel read → WorkbookContext (profile: classification | tabular | minimal)."""
+    logging.info("Workbook read request received.")
+
+    try:
+        body = req.get_json()
+    except ValueError:
+        return func.HttpResponse(
+            json.dumps({"error": "Request body must be valid JSON."}),
+            status_code=400,
+            mimetype="application/json",
+        )
+
+    try:
+        from src.workbook_reader import read_workbook_batch
+
+        result = read_workbook_batch(body)
+    except ValueError as exc:
+        return func.HttpResponse(
+            json.dumps({"error": str(exc)}),
+            status_code=400,
+            mimetype="application/json",
+        )
+    except Exception as exc:  # noqa: BLE001
+        logging.exception("Workbook read failed.")
+        return func.HttpResponse(
+            json.dumps({"error": str(exc)}),
+            status_code=500,
+            mimetype="application/json",
+        )
+
+    status = 207 if result.get("errors") else 200
+    return func.HttpResponse(
+        json.dumps(result, default=str),
+        status_code=status,
+        mimetype="application/json",
+    )
+
+
 @app.route(route="health", methods=["GET"])
 def health(_req: func.HttpRequest) -> func.HttpResponse:
     return func.HttpResponse(
-        json.dumps({"status": "ok", "service": "casefacts-ingest"}),
+        json.dumps({"status": "ok", "service": "casefacts-ingest", "workbookRead": True}),
         status_code=200,
         mimetype="application/json",
     )

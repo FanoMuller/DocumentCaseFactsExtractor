@@ -25,21 +25,42 @@ PROJECT_ANCHORS = (
 
 TOTAL_ANCHORS = ("budget", "actual", "forecast", "variance")
 
+TOTAL_LABEL_ALIASES: dict[str, str] = {
+    "budget": "budget",
+    "actual": "actual",
+    "actuals to date": "actual",
+    "actuals": "actual",
+    "forecast": "forecast",
+    "variance": "variance",
+}
+
 ROW_ANCHOR_HEADERS = (
     "category",
     "name",
     "notes/role",
+    "notes / role",
     "notes",
     "role",
     "total cost",
     "fy total days",
     "q4 total days",
+    "comments/assumptions",
+    "comments / assumptions",
+    "explanation",
+    "capex/opex split",
+    "capex / opex split",
 )
+
+ROLE_NOTES_HEADERS = frozenset({"notes/role", "notes", "role"})
+COMMENTS_HEADERS = frozenset({"comments/assumptions", "comments"})
+EXPLANATION_HEADERS = frozenset({"explanation"})
+STATED_SPLIT_HEADERS = frozenset({"capex/opex split"})
 
 CAPEX_SHEET_HINTS = ("capex", "cap ex", "capital")
 OPEX_SHEET_HINTS = ("opex", "op ex", "operating")
 SUMMARY_SHEET_HINTS = ("summary",)
 REFERENCE_SHEET_HINTS = ("sap extract", "ari rates", "recruitment", "tracker")
+POLICY_SHEET_HINTS = ("tech accounting",)
 
 
 class FormatPath(str, Enum):
@@ -100,6 +121,12 @@ def normalize_label(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip().lower())
 
 
+def normalize_header_label(text: str) -> str:
+    """Normalize sheet header text for synonym matching (e.g. Notes / Role)."""
+    label = normalize_label(text)
+    return re.sub(r"\s*/\s*", "/", label)
+
+
 def sheet_classification_hint(sheet_name: str) -> str:
     name = normalize_label(sheet_name)
     if any(h in name for h in CAPEX_SHEET_HINTS):
@@ -110,6 +137,8 @@ def sheet_classification_hint(sheet_name: str) -> str:
         return "summary"
     if any(h in name for h in REFERENCE_SHEET_HINTS):
         return "reference"
+    if any(h in name for h in POLICY_SHEET_HINTS):
+        return "policy"
     return "unknown"
 
 
@@ -126,6 +155,7 @@ def empty_case_facts(conversation_id: str, user_id: str | None = None) -> dict[s
             "sheets_analyzed": [],
             "sheet_signals": [],
             "line_items": [],
+            "policy_tables": [],
             "totals": {},
             "extraction_confidence": "medium",
         },
@@ -146,7 +176,7 @@ def merge_case_facts(base: dict[str, Any], partial: dict[str, Any]) -> dict[str,
     if partial.get("excel"):
         excel = base.get("excel", {})
         incoming = partial["excel"]
-        for key in ("sheets_analyzed", "sheet_signals", "line_items"):
+        for key in ("sheets_analyzed", "sheet_signals", "line_items", "policy_tables"):
             if incoming.get(key):
                 excel[key] = excel.get(key, []) + incoming[key]
         if incoming.get("totals"):

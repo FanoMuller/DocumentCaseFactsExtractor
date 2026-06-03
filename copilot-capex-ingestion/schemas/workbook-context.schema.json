@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/workbook-context.schema.json",
+  "title": "WorkbookContext",
+  "description": "Agent-neutral structured context from an Excel workbook. Produced by POST /api/workbooks/read.",
+  "type": "object",
+  "required": ["workbookId", "fileName", "profile", "extractedAt", "status", "facts"],
+  "properties": {
+    "workbookId": { "type": "string" },
+    "conversationId": { "type": "string" },
+    "fileName": { "type": "string" },
+    "profile": {
+      "type": "string",
+      "enum": ["classification", "tabular", "minimal"]
+    },
+    "extractedAt": { "type": "string", "format": "date-time" },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ready", "partial", "failed"]
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "facts": { "$ref": "#/$defs/WorkbookFacts" },
+    "sheets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SheetInfo" }
+    },
+    "extraction_report": { "$ref": "#/$defs/ExtractionReport" }
+  },
+  "$defs": {
+    "KeyValue": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "value": { "type": "string" },
+        "citation": { "type": "string" }
+      }
+    },
+    "TableRow": {
+      "type": "object",
+      "properties": {
+        "row_index": { "type": "integer", "minimum": 1 },
+        "cells": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "citation": { "type": "string" }
+      }
+    },
+    "Table": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string" },
+        "table_id": { "type": "string" },
+        "columns": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TableRow" }
+        }
+      }
+    },
+    "PolicyMatrixRow": {
+      "type": "object",
+      "properties": {
+        "element": { "type": "string" },
+        "treatments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" }
+            }
+          }
+        },
+        "citation": { "type": "string" }
+      }
+    },
+    "PolicyMatrix": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string" },
+        "title": { "type": "string" },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PolicyMatrixRow" }
+        }
+      }
+    },
+    "WorkbookFacts": {
+      "type": "object",
+      "properties": {
+        "key_values": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/KeyValue" }
+        },
+        "tables": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Table" }
+        },
+        "policy_matrices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PolicyMatrix" }
+        },
+        "aggregates": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "SheetInfo": {
+      "type": "object",
+      "properties": {
+        "sheet_name": { "type": "string" },
+        "classification_hint": { "type": "string" },
+        "used_rows": { "type": "integer" },
+        "used_cols": { "type": "integer" }
+      }
+    },
+    "ExtractionReport": {
+      "type": "object",
+      "properties": {
+        "profile": { "type": "string" },
+        "engine": { "type": "string" },
+        "sheets_analyzed": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "table_row_count": { "type": "integer" },
+        "key_value_count": { "type": "integer" },
+        "rationale_row_count": { "type": "integer" }
+      }
+    }
+  }
+}

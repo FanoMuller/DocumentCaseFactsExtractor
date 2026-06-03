@@ -109,7 +109,7 @@
         "used_cols": { "type": "integer", "minimum": 0 },
         "classification_hint": {
           "type": "string",
-          "enum": ["capex", "opex", "summary", "reference", "unknown"]
+          "enum": ["capex", "opex", "summary", "reference", "policy", "unknown"]
         }
       }
     },
@@ -121,9 +121,19 @@
         "category": { "type": "string" },
         "name": { "type": "string" },
         "role_notes": { "type": "string" },
+        "stated_split": {
+          "type": "string",
+          "description": "Workbook-stated Capex/Opex split (e.g. 30/70, 100 Capex)."
+        },
+        "explanation": { "type": "string" },
+        "comments_assumptions": { "type": "string" },
         "total_cost": { "type": "number" },
         "fy_total_days": { "type": "number" },
         "capex_monthly": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "opex_monthly": {
           "type": "object",
           "additionalProperties": { "type": "number" }
         },
@@ -135,7 +145,10 @@
               "sheet_name_capex",
               "sheet_name_opex",
               "capex_column_spend",
+              "opex_column_spend",
               "total_cost_present",
+              "stated_split_present",
+              "rationale_present",
               "sow_reference"
             ]
           }
@@ -150,11 +163,46 @@
       "type": "object",
       "properties": {
         "budget": { "type": "number" },
+        "budget_capex": { "type": "number" },
+        "budget_opex": { "type": "number" },
         "actual": { "type": "number" },
+        "actual_capex": { "type": "number" },
+        "actual_opex": { "type": "number" },
         "forecast": { "type": "number" },
+        "forecast_capex": { "type": "number" },
+        "forecast_opex": { "type": "number" },
         "variance": { "type": "number" },
+        "variance_capex": { "type": "number" },
+        "variance_opex": { "type": "number" },
         "source_sheet": { "type": "string" },
         "citation": { "type": "string" }
+      }
+    },
+    "PolicyTableRow": {
+      "type": "object",
+      "properties": {
+        "element": { "type": "string" },
+        "treatments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" }
+            }
+          }
+        },
+        "citation": { "type": "string" }
+      }
+    },
+    "PolicyTable": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string" },
+        "title": { "type": "string" },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PolicyTableRow" }
+        }
       }
     },
     "ExcelFacts": {
@@ -171,6 +219,10 @@
         "line_items": {
           "type": "array",
           "items": { "$ref": "#/$defs/LineItem" }
+        },
+        "policy_tables": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PolicyTable" }
         },
         "totals": { "$ref": "#/$defs/FinancialTotals" },
         "extraction_confidence": {

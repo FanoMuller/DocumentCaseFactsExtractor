@@ -4,3 +4,14 @@ __pycache__/
 .python_packages/
 local.settings.json
 .azure/
+.DS_Store
+
+# Generated API output from manual test runs (regenerate locally)
+*_extractor_output.json
+extract-output/
+
+# User workbooks used for dev — keep outside repo or under ../ExcelParsing/ (gitignored at repo root)
+*.xlsx
+*.xlsm
+*.xls
+*.xlsb

@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: ReadWorkbook — shared Copilot connector
+  description: >
+    Agent-neutral Excel ingest for any Copilot Studio bot. Calls Azure Function
+    POST /api/workbooks/read. Use profile classification for CapEx/OpEx-style grids,
+    tabular for row facts without monthly columns, minimal for sheet list + key values only.
+  version: 1.0.0
+paths:
+  /api/workbooks/read:
+    post:
+      summary: Read Excel workbook into WorkbookContext JSON
+      operationId: readWorkbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadWorkbookRequest'
+      responses:
+        '200':
+          description: All workbooks read successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadWorkbookResponse'
+        '207':
+          description: Partial success — check errors array
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadWorkbookResponse'
+components:
+  schemas:
+    ReadWorkbookRequest:
+      type: object
+      required:
+        - files
+      properties:
+        conversationId:
+          type: string
+          description: Copilot conversation id (optional but recommended for session traceability)
+        profile:
+          type: string
+          enum:
+            - classification
+            - tabular
+            - minimal
+          default: classification
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/UploadFile'
+    UploadFile:
+      type: object
+      required:
+        - fileName
+        - contentBase64
+      properties:
+        workbookId:
+          type: string
+        fileId:
+          type: string
+        fileName:
+          type: string
+        contentBase64:
+          type: string
+          description: Base64 file bytes from attachment Content
+    ReadWorkbookResponse:
+      type: object
+      properties:
+        workbookContexts:
+          type: array
+          items:
+            type: object
+            description: See schemas/workbook-context.schema.json
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              fileName:
+                type: string
+              error:
+                type: string
